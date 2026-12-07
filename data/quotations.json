@@ -1,1 +1,36 @@
-[]
+[
+  {
+    "id": "QUO-2612071112-4AD4",
+    "quote_number": "QUO-2612071112-4AD4",
+    "business_unit": "stationery",
+    "customer_id": 1,
+    "customer_name": "silicaport",
+    "customer_contact": "",
+    "customer_address": "",
+    "customer_tin": "",
+    "items": [
+      {
+        "product_id": 2,
+        "product_name": "A4 Ream Pape",
+        "is_pack": true,
+        "pack_name": "Pack",
+        "unit_name": "Piece",
+        "quantity": 1,
+        "unit_price": 40800,
+        "subtotal": 40800
+      }
+    ],
+    "subtotal": 40800.0,
+    "discount_amount": 0.0,
+    "final_amount": 40800.0,
+    "total_amount": 40800.0,
+    "valid_until": null,
+    "status": "CONVERTED",
+    "notes": "Standard wholesale payment terms: net 30 days. Delivery to customer premises within 48 hours of order confirmation.",
+    "created_by": "Harison",
+    "created_by_name": "Greygory Sulle",
+    "created_at": "2026-12-07T11:12:34.158292+00:00",
+    "converted_order_number": "STAT-01-2612071153-BB0D",
+    "converted_at": "2026-12-07T11:53:26.767459+00:00"
+  }
+]

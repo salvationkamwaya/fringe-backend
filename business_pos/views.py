@@ -904,9 +904,19 @@ class OrderViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
     pagination_class = OrderPagination
 
+    @action(detail=True, methods=['get'], url_path='receipt_pdf')
+    def receipt_pdf(self, request, pk=None):
+        """Download an official Times New Roman PDF receipt for this order."""
+        from .pdf_generator import build_order_receipt_pdf
+        order = self.get_object()
+        pdf_bytes = build_order_receipt_pdf(order)
+        response = HttpResponse(pdf_bytes, content_type='application/pdf')
+        response['Content-Disposition'] = f'attachment; filename="Receipt-{order.order_number}.pdf"'
+        return response
+
     def get_queryset(self):
         qs = Order.objects.for_request(self.request).select_related(
-            'cashier', 'shift', 'tab', 'customer'
+            'cashier', 'shift', 'tab', 'customer', 'branch'
         ).prefetch_related('items__product', 'payments').order_by('-created_at')
 
         user = self.request.user
@@ -3087,6 +3097,14 @@ def quotation_detail_view(request, quote_id):
         return Response({'error': 'Quotation not found.'}, status=status.HTTP_404_NOT_FOUND)
 
     if request.method == 'GET':
+        if request.query_params.get('export') == 'pdf':
+            from .pdf_generator import build_proforma_quotation_pdf
+            q_num = quote.get('quote_number') or quote.get('id') or quote_id
+            pdf_bytes = build_proforma_quotation_pdf(quote)
+            response = HttpResponse(pdf_bytes, content_type='application/pdf')
+            response['Content-Disposition'] = f'attachment; filename="{q_num}.pdf"'
+            return response
+
         return Response(quote)
 
     new_status = request.data.get('status', 'ACCEPTED').upper()

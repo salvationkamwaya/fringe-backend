@@ -428,6 +428,33 @@ class BarTabViewSet(viewsets.ModelViewSet):
         return Response({'message': f"Tab '{tab.tab_name}' successfully reopened.", 'tab': BarTabSerializer(tab).data})
 
 
+def _resolve_request_branch_id(request, unit_id=None):
+    """
+    Resolve the active Branch ID for newly created tenant records:
+    1. Explicit `branch` field in request payload (if numeric)
+    2. Request header/context `request.branch_id` (if not 'all')
+    3. Authenticated user's assigned `branch_id`
+    4. Fallback to the first active branch for `unit_id` (e.g. Owner in 'all' view)
+    """
+    raw = request.data.get('branch') if hasattr(request, 'data') and isinstance(request.data, dict) else None
+    if raw is not None and str(raw).isdigit():
+        return int(raw)
+
+    req_branch = getattr(request, 'branch_id', None)
+    if req_branch and str(req_branch) != 'all' and str(req_branch).isdigit():
+        return int(req_branch)
+
+    user_branch = getattr(request.user, 'branch_id', None)
+    if user_branch:
+        return int(user_branch)
+
+    if unit_id and unit_id != 'all':
+        fallback = Branch.objects.filter(business_unit_id=unit_id, is_active=True).order_by('id').first()
+        if fallback:
+            return fallback.id
+    return None
+
+
 class CustomerViewSet(viewsets.ModelViewSet):
     """
     Stationery customer registry with credit balances and debt repayments.
@@ -443,13 +470,14 @@ class CustomerViewSet(viewsets.ModelViewSet):
         if not (user.is_owner or user.role in (User.ROLE_STATIONERY_MANAGER, User.ROLE_STATIONERY_CASHIER)):
             self.permission_denied(self.request, message="Permission Denied: Only Stationery staff or Business Owner can register customers.")
 
-        customer = serializer.save(business_unit_id='stationery')
+        branch_id = _resolve_request_branch_id(self.request, unit_id='stationery')
+        customer = serializer.save(business_unit_id='stationery', branch_id=branch_id)
         record_audit(
             request=self.request,
             action='CUSTOMER_REGISTERED',
             entity_type='Customer',
             entity_id=customer.id,
-            after_value={'name': customer.name, 'credit_limit': str(customer.credit_limit)}
+            after_value={'name': customer.name, 'credit_limit': str(customer.credit_limit), 'branch_id': branch_id}
         )
 
     def perform_update(self, serializer):
@@ -667,7 +695,8 @@ class SupplierViewSet(viewsets.ModelViewSet):
             self.permission_denied(self.request, message="Permission Denied: Only Managers, Stock Clerks, or Business Owner can register suppliers.")
 
         unit_id = getattr(self.request, 'business_unit', user.business_unit_id) or 'bar'
-        instance = serializer.save(business_unit_id=unit_id)
+        branch_id = _resolve_request_branch_id(self.request, unit_id=unit_id)
+        instance = serializer.save(business_unit_id=unit_id, branch_id=branch_id)
         record_audit(
             request=self.request,
             action='SUPPLIER_CREATED',
@@ -730,10 +759,12 @@ class PurchaseOrderViewSet(viewsets.ModelViewSet):
             self.permission_denied(self.request, message="Permission Denied: Only Managers, Stock Clerks, or Business Owner can create purchase orders.")
 
         unit_id = getattr(self.request, 'business_unit', user.business_unit_id) or 'bar'
+        branch_id = _resolve_request_branch_id(self.request, unit_id=unit_id)
         order_number = f"PO-{timezone.now().strftime('%y%m%d%H%M')}-{uuid.uuid4().hex[:4].upper()}"
 
         po = serializer.save(
             business_unit_id=unit_id,
+            branch_id=branch_id,
             order_number=order_number,
             received_by=user,
             status='UNPAID'

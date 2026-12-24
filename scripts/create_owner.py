@@ -7,7 +7,7 @@ Usage Examples:
   python backend/scripts/create_owner.py
 
   # Non-interactive with custom credentials:
-  python backend/scripts/create_owner.py --username mtitu --email mtitu@fringeenteprise.com --password MySecurePass2026! --pin 9999 --non-interactive
+  python backend/scripts/create_owner.py --username mtitu --email mtitu@fringeenterprise.com --password MySecurePass2026! --pin 9999 --non-interactive
 """
 import os
 import sys

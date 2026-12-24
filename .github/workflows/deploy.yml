@@ -50,7 +50,7 @@ jobs:
             python manage.py collectstatic --noinput
 
             echo "Restarting Passenger application..."
-            mkdir -p /home/mtupionj/api.fringeenteprise.com/tmp
-            touch /home/mtupionj/api.fringeenteprise.com/tmp/restart.txt
+            mkdir -p /home/mtupionj/api.fringeenterprise.com/tmp
+            touch /home/mtupionj/api.fringeenterprise.com/tmp/restart.txt
 
             echo "Deployment completed successfully."

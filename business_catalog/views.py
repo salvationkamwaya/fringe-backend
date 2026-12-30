@@ -191,7 +191,27 @@ class ProductViewSet(viewsets.ModelViewSet):
         else:
             branch_id = None
 
-        instance = serializer.save(business_unit_id=unit_id, branch_id=branch_id)
+        # Require a valid buying (cost) price > 0
+        raw_cost = serializer.validated_data.get('cost_price')
+        if raw_cost is None or Decimal(str(raw_cost)) <= Decimal('0.00'):
+            from rest_framework.exceptions import ValidationError
+            raise ValidationError({'cost_price': 'Buying price is required and must be greater than zero.'})
+
+        # Auto-generate unique SKU if not provided
+        sku = (serializer.validated_data.get('sku') or '').strip()
+        if not sku:
+            import re, uuid
+            prefix = 'DRK' if unit_id == 'bar' else 'STN'
+            name_slug = re.sub(r'[^A-Z0-9]', '', (serializer.validated_data.get('name') or '').upper())[:3] or 'ITM'
+            for _ in range(10):
+                candidate = f"{prefix}-{name_slug}-{uuid.uuid4().hex[:4].upper()}"
+                if not Product.objects.filter(sku=candidate).exists():
+                    sku = candidate
+                    break
+            if not sku:
+                sku = f"{prefix}-{uuid.uuid4().hex[:6].upper()}"
+
+        instance = serializer.save(business_unit_id=unit_id, branch_id=branch_id, sku=sku)
         record_audit(
             request=self.request,
             action='PRODUCT_CREATED',

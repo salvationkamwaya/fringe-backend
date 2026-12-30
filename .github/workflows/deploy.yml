@@ -24,18 +24,20 @@ jobs:
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT }}
-
+          script_stop: true
           script: |
-            cd ${{ secrets.APP_PATH }}
+            set -euo pipefail
 
             echo "Activating Python virtualenv..."
             source "${{ secrets.VENV_PATH }}/bin/activate"
 
             echo "Moving to backend app directory..."
             cd "${{ secrets.APP_PATH }}"
+            pwd
 
             echo "Pulling latest changes from main..."
             git pull --ff-only origin main
+            echo "Deployed commit: $(git rev-parse --short HEAD)"
 
             echo "Installing Python dependencies..."
             pip install --no-cache-dir -r requirements.txt
@@ -52,5 +54,9 @@ jobs:
             echo "Restarting Passenger application..."
             mkdir -p /home/mtupionj/api.fringeenterprise.com/tmp
             touch /home/mtupionj/api.fringeenterprise.com/tmp/restart.txt
+            if [ "$(pwd)" != "/home/mtupionj/api.fringeenterprise.com" ]; then
+              mkdir -p tmp
+              touch tmp/restart.txt
+            fi
 
             echo "Deployment completed successfully."
